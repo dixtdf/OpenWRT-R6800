@@ -47,7 +47,7 @@ def test_overlay() -> None:
     defaults = (REPO / "files/etc/uci-defaults/90-r6800-perf").read_text(encoding="utf-8")
     assert "flow_offloading='1'" in defaults
     assert "packet_steering='1'" in defaults
-    assert "country='CN'" in defaults
+    assert "country='AU'" in defaults
 
     helper = (REPO / "files/usr/sbin/r6800-perf").read_text(encoding="utf-8")
     assert "flow_offloading" in helper

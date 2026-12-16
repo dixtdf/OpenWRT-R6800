@@ -244,10 +244,16 @@ jobs:
             - 802.11k/v/r 开关位置：**网络 → 无线 → 编辑 → 无线安全 → 漫游**
 
             **网络与运维**
-            - **看门狗**：luci-app-watchcat（断网自动重启/切换）
-              - 默认探测国内节点 `223.5.5.5` / `180.76.76.76`，任一可达即正常
-              - 连续 6 小时全部不可达才重启整机（避免短暂抖动误重启）
+            - **看门狗**：luci-app-watchcat（已安装，但**默认不启用**）
+              - 出厂预置国内探测节点 `223.5.5.5` / `180.76.76.76`
+              - AP/桥接设备本身无默认路由，开启会误判断网并整机重启，
+                因此默认关闭；仅在有独立 WAN 的主路由上于 LuCI 手动启用
             - **快捷命令**：luci-app-commands（LuCI 自定义命令按钮）
+
+            **系统默认**
+            - 国家码默认 **AU**（2.4G ch1-13、5G ch149-165）
+            - NTP 使用国内时间源（ntp.aliyun.com / ntp1.aliyun.com / cn.pool.ntp.org）
+            - 内存日志缓冲区 1 MiB（默认 128 KiB 会被 hostapd 日志刷满）
 
             **其它中文界面**
             - luci-i18n-base-zh-cn、luci-i18n-firewall-zh-cn、
@@ -259,3 +265,17 @@ jobs:
           files: |
             images/**/*.bin
             images/**/*.img
+
+      - name: Prune old releases (keep latest 3)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Every build publishes a new release; keep only the newest 3 so the
+          # repository does not accumulate hundreds of 110 MB releases.
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
+          | while read -r tag; do
+              [ -n "$tag" ] || continue
+              echo "Deleting old release: $tag"
+              gh release delete "$tag" --yes --cleanup-tag || echo "  (skip $tag)"
+            done

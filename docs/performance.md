@@ -27,7 +27,7 @@
 4. **irqbalance**：把网卡/PHY 中断从 CPU0（timer 所在核）分散开。
 5. **packet steering**（RPS）保持开启，4 核分担 softirq。
 6. **iperf3 + ethtool** 预装，方便在设备上直接复测。
-7. **country=CN**（仅在未设置时写入）：解锁 5 GHz 149–165 信道，5G 可到 31 dBm。
+7. **country=AU**（仅在未设置时写入）：解锁 2.4G 1–13 与 5 GHz 149–165 信道，5G 可到 31 dBm。
 
 运行时可用：
 

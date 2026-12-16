@@ -20,14 +20,14 @@ uci -q get firewall.@defaults[0] >/dev/null && {
 	uci commit network
 }
 
-# Country code unlocks the (legal in CN) 5 GHz 149-165 channels at 23-33 dBm.
+# Country code AU: unlocks 2.4 GHz ch 1-13 and 5 GHz ch 149-165.
 # Only filled in when unset, so manual choices are never overwritten.
 [ -f /etc/config/wireless ] && {
 	changed=0
 	for radio in radio0 radio1; do
 		country="$(uci -q get wireless.$radio.country)"
 		if [ -z "$country" ] && [ -n "$(uci -q get wireless.$radio)" ]; then
-			uci set wireless.$radio.country='CN'
+			uci set wireless.$radio.country='AU'
 			changed=1
 		fi
 	done

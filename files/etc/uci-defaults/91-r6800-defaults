@@ -1,0 +1,36 @@
+#!/bin/sh
+# First-boot system defaults for the R6800 build.
+#
+# 1) NTP: use domestic time servers.  The OpenWrt default pool
+#    (0-3.openwrt.pool.ntp.org) sits behind international links and often
+#    fails to sync on CN networks, leaving the clock hours/days off, which
+#    breaks TLS, DDNS and log timestamps.
+# 2) Larger in-memory log ring buffer.  hostapd emits a lot of
+#    "Unexpected Link measurement report" notices on busy 2.4/5 GHz; the
+#    default 128 KiB ring is flushed long before a real fault is noticed.
+#    This lives in tmpfs (RAM) so it does not wear the NAND.
+# 3) watchcat: NOT enabled by default.  Its ping_reboot mode reboots the
+#    whole router after a few hours without internet, which is wrong for
+#    AP/bridge deployments that have no default route of their own.  Enable
+#    it manually (LuCI -> Services -> Watchcat) only on devices that really
+#    need an internet watchdog.
+
+[ -f /etc/config/system ] || exit 0
+
+# --- NTP: domestic servers ---
+if uci -q get system.ntp >/dev/null; then
+	uci -q delete system.ntp.server
+	uci -q add_list system.ntp.server='ntp.aliyun.com'
+	uci -q add_list system.ntp.server='ntp1.aliyun.com'
+	uci -q add_list system.ntp.server='cn.pool.ntp.org'
+fi
+
+# --- log_size: 1 MiB (KB units) ---
+uci -q set system.@system[0].log_size='1024'
+
+uci -q commit system
+
+# --- watchcat: keep the package, but do not auto-start it ---
+[ -x /etc/init.d/watchcat ] && /etc/init.d/watchcat disable 2>/dev/null
+
+exit 0
