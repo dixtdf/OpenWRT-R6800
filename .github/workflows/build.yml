@@ -269,9 +269,22 @@ jobs:
       - name: Prune old releases (keep latest 3)
         env:
           GH_TOKEN: ${{ github.token }}
+          NEW_TAG: ${{ env.OPENWRT_VERSION }}-${{ steps.build_time.outputs.ts }}
         run: |
           # Every build publishes a new release; keep only the newest 3 so the
           # repository does not accumulate hundreds of 110 MB releases.
+          #
+          # GitHub's API is eventually consistent: the release we just created
+          # may not be listed yet, which previously made the slice below a
+          # no-op.  Wait until the new tag is actually visible first.
+          for i in $(seq 1 12); do
+            if gh release view "$NEW_TAG" --json tagName >/dev/null 2>&1; then
+              echo "new release $NEW_TAG is visible"
+              break
+            fi
+            echo "waiting for $NEW_TAG to appear ($i)"
+            sleep 5
+          done
           gh release list --limit 200 --json tagName,createdAt \
             --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
           | while read -r tag; do
